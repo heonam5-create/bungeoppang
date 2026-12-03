@@ -782,12 +782,12 @@ function renderRD(){const L=$('rdList');L.innerHTML='';
   const img=dataURL('cut_'+f.id,()=>{const c=mk(64,40),g=c.getContext('2d');g.drawImage(fishSprite(60,36,f.id,0.98,'cut'),2,2);return c;});
   const ingTxt=`반죽 1개×2회 + ${INGS[f.ing].name} ${f.use}개`;
   let st=done?'<span class="st ok">해금 완료 · 판매 중</span>':res?'<span class="st go">연구 중...</span>':avail?'<span class="st go">연구 가능</span>':!dayOk?`<span class="st">잠김 · ${RD_DAY[i]}일차부터 연구 가능</span>`:'<span class="st">잠김 · 이전 메뉴를 먼저 해금</span>';
-  d.innerHTML=`<img src="${img}" alt=""><div class="info"><div class="nm">${i+1}. ${f.name}</div><div>${f.desc}</div><div>필요 재료: ${ingTxt}</div><div>판매가 ${won(f.price)} · 연구비 <b>${f.cost?won(f.cost):'기본 메뉴'}</b></div>${st}${res?'<div class="bar"><i id="rdBar"></i></div>':''}</div>`;
-  if(!done){const b=document.createElement('button');b.className='btn green';b.textContent=res?'연구 중':'연구개발';b.disabled=!avail||!!S.research||S.money<f.cost;b.style.flex='none';
+  d.innerHTML=`<img src="${img}" alt=""><div class="info"><div class="nm">${i+1}. ${f.name}</div><div>${f.desc}</div><div>필요 재료: ${ingTxt}</div><div>판매가 ${won(f.price)} · 연구비 <b>${f.cost?won(rdCost(i)):'기본 메뉴'}</b></div>${st}${res?'<div class="bar"><i id="rdBar"></i></div>':''}</div>`;
+  if(!done){const b=document.createElement('button');b.className='btn green';b.textContent=res?'연구 중':'연구개발';b.disabled=!avail||!!S.research||S.money<rdCost(i);b.style.flex='none';
    b.onclick=()=>startResearch(i);d.appendChild(b);}
   L.appendChild(d);});
  $('rdMoney').textContent='보유금 '+won(S.money);$('rdCount').textContent=`판매 가능 ${S.unlocked} / 8종`;}
-function startResearch(i){const f=FLAVORS[i];if(i!==S.unlocked||S.money<f.cost||S.research||S.day<RD_DAY[i])return;S.money-=f.cost;S.research={idx:i,t:0,dur:2.4};sfx('click');renderRD();}
+function startResearch(i){const f=FLAVORS[i];const fc=rdCost(i);if(i!==S.unlocked||S.money<fc||S.research||S.day<RD_DAY[i])return;S.money-=fc;S.research={idx:i,t:0,dur:2.4};sfx('click');renderRD();}
 function updateResearch(dt){if(!S.research)return;S.research.t+=dt;const b=$('rdBar');if(b)b.style.width=Math.min(100,S.research.t/S.research.dur*100)+'%';
  if(S.research.t>=S.research.dur){const i=S.research.idx;S.research=null;S.unlocked=Math.max(S.unlocked,i+1);setTimeout(checkAch,2700);S.flavorSel=i;sfx('research');if(S.phase==='prep'){S.launch=i;S.launchBonus=2;planDay();}renderRD();
   const tp=document.createElement('div');tp.className='toastp';tp.innerHTML=`연구개발 성공!<br><span style="color:#ffcc55">${FLAVORS[i].name}</span> 출시<br><span style="font-size:20px">오늘은 신메뉴 출시일! 손님 +2명, 새 맛 주문이 몰려요<br>[재료 발주]에서 ${INGS[FLAVORS[i].ing].name}을(를) 꼭 사두세요</span>`;wrap.appendChild(tp);setTimeout(()=>tp.remove(),2600);
@@ -818,9 +818,12 @@ function aidCheck(){if(S.mode!=='play'||S.phase==='result')return;const busy=S.m
 // ================= 하루 / 스테이지 =================
 const WEATHER=[{name:'흐리고 가벼운 눈',mul:1.0,snow:55,temp:1,wind:8},{name:'눈',mul:1.12,snow:100,temp:3,wind:12},{name:'함박눈',mul:1.25,snow:150,temp:4,wind:14},{name:'한파',mul:1.4,snow:75,temp:12,wind:26,cold:1}];
 const SEASON=30;
-const UPG_DAY={fire:[1,8,15],rack:[1,8],swipe:[5,12,20],mold:[10]};
-const RD_DAY=[0,2,4,8,11,16,19,24];
-const HELP_DAY={student:2,teen:4,vet:12};
+const UPG_DAY={fire:[1,6,12],rack:[1,8],swipe:[5,11,18],mold:[9]};
+const RD_DAY=[0,2,4,7,10,14,18,22];
+const HELP_DAY={student:2,teen:4,vet:10};
+const COSTM={normal:0.48,hard:0.8,vhard:1};
+function rdCost(i){return Math.round(FLAVORS[i].cost*(COSTM[S.diff]||1)/100)*100;}
+function upCost(k,lv){return Math.round(UPG[k].cost[lv]*(COSTM[S.diff]||1)/100)*100;}
 const GOAL={normal:[150000,300000,500000],hard:[200000,400000,650000],vhard:[250000,500000,800000]};
 function rentOf(d){return Math.round((500+(d-1)*300)*({normal:1,hard:1.1,vhard:1.2}[S.diff]||1)/100)*100;}
 function medalOf(v){const g=GOAL[S.diff]||GOAL.normal;return v>=g[2]?'금메달':v>=g[1]?'은메달':v>=g[0]?'동메달':'메달 없음';}
@@ -855,7 +858,7 @@ function renderHire(){const L=$('hireList');L.innerHTML='';if(S.day<2){L.innerHT
  const n=document.createElement('div');n.style.cssText='font-size:17px;color:#7a6a5a;padding:4px';n.textContent='보유금 '+won(S.money)+' · 하루에 한 명만 고용할 수 있어요 · 일당은 날마다 조금씩 올라요';L.appendChild(n);}
 $('prepHire').onclick=()=>{renderHire();openPanel('hire');};
 function fireMul(){return [1,1.12,1.25,1.38][S.up?S.up.fire:0]||1;}
-function renderUP(){const L=$('upList');L.innerHTML='';for(const k in UPG){const U=UPG[k],lv=S.up[k],max=U.cost.length,c=U.cost[lv];
+function renderUP(){const L=$('upList');L.innerHTML='';for(const k in UPG){const U=UPG[k],lv=S.up[k],max=U.cost.length,c=lv<U.cost.length?upCost(k,lv):0;
   const d=document.createElement('div');d.className='card'+(lv>=max?' done':'');
   d.innerHTML=`<div class="info"><div class="nm">${U.name} <span style="font-size:18px">Lv.${lv} / ${max}</span></div><div>${U.desc}</div><div>현재: ${U.eff(lv)}${lv<max?` → 다음: <b style="color:#3f8a2a;font-weight:normal">${U.eff(lv+1)}</b>`:''}</div>${lv<max?`<div>비용 <b>${won(c)}</b></div>`:'<span class="st ok">최고 레벨</span>'}</div>`;
   if(lv<max){const gd=UPG_DAY[k][lv],lock=S.day<gd;const b=document.createElement('button');b.className='btn green';b.textContent=lock?`${gd}일차에 열려요`:'업그레이드';b.disabled=lock||S.money<c;b.style.flex='none';b.onclick=()=>{if(S.money<c||S.day<UPG_DAY[k][S.up[k]])return;S.money-=c;S.up[k]++;if(k==='mold')setGeometry(12);sfx('research');checkAch();toast(`${U.name} 완료! ${U.eff(S.up[k])}`,'#b8ffa0');renderUP();save();};d.appendChild(b);}
@@ -866,7 +869,7 @@ function ingPrice(k){return Math.round(INGS[k].price*(S.event==='sale'&&S.phase=
 function weekendOf(d){return d%7===6||d%7===0;}
 function planDay(){const d=S.day,DF=D(),w=WEATHER[S.weather];S.weekend=weekendOf(d);
  S.repBonus=S.lastStars===3?2:S.lastStars===2?1:0;
- S.planned=Math.min(DF.cap+(S.event==='storm'?6:0),Math.round((DF.base+(d-1)*DF.grow)*w.mul*(S.weekend?1.25:1)*(S.event==='storm'?1.35:1)+S.repBonus+(S.critBonus||0)))+(S.launchBonus||0);S.dayLen=Math.min(260,(150+d*4)*DF.len);}
+ S.planned=Math.min(DF.cap+(S.event==='storm'?6:0),Math.round((DF.base+(d-1)*DF.grow)*w.mul*(S.weekend?1.25:1)*(S.event==='storm'?1.35:1)+S.repBonus+(S.critBonus||0)))+(S.launchBonus||0);S.dayLen=Math.min(180,(140+d*2.5)*DF.len);}
 function recNeed(){const n=S.unlocked,fish=S.planned*(n===1?3.3:2.5+Math.min(4,n)*0.4);const ws=FLAVORS.slice(0,n).map((x,i)=>(1+i*0.6+(i===n-1?1.5:0))*(S.launch===i?3:1)),tot=ws.reduce((a,b)=>a+b,0);
  const r={batter:Math.ceil(fish*2*1.1)};FLAVORS.slice(0,n).forEach((f,i)=>{r[f.ing]=(r[f.ing]||0)+fish*ws[i]/tot*f.use*1.15;});for(const k in r)r[k]=Math.ceil(r[k]);return r;}
 function startMorning(){S.phase='prep';S.customers=[];S.molds.forEach(m=>Object.assign(m,{state:'empty',f:null,a:0,b:0,flips:0,anim:null}));S.rack=[];S.bag={items:[],sealed:false};S.rushQ=[];
@@ -884,7 +887,7 @@ function renderPrep(){const w=WEATHER[S.weather],r=recNeed();
  neededIngs().forEach(k=>{const sh=S.stock[k]<r[k];h+=`<div class="stat"><span>${INGS[k].name}</span><span>보유 <b style="color:${sh?'#d22':'#2a8a2a'}">${S.stock[k]}</b> / 추천 ${r[k]}개 ${sh?'· 부족!':'· 충분'}</span></div>`;});
  const short=neededIngs().some(k=>S.stock[k]<r[k]);
  h+=`<div style="margin-top:14px;font-size:20px;line-height:1.6">보유금 <b style="color:#7a2f12;font-weight:normal">${won(S.money)}</b> · 불만족 ${Math.round(S.dis)}%${short?'<br><span style="color:#d22">재료가 부족해요! [재료 발주] → [추천량 채우기]를 눌러보세요</span>':''}
-  ${S.unlocked<8&&S.money>=FLAVORS[S.unlocked].cost&&S.day>=RD_DAY[S.unlocked]?`<br><span style="color:#3f8a2a">[연구개발]에서 ${FLAVORS[S.unlocked].name}을(를) 개발할 수 있어요!</span>`:''}
+  ${S.unlocked<8&&S.money>=rdCost(S.unlocked)&&S.day>=RD_DAY[S.unlocked]?`<br><span style="color:#3f8a2a">[연구개발]에서 ${FLAVORS[S.unlocked].name}을(를) 개발할 수 있어요!</span>`:''}
   ${S.day>=2&&!S.helper?'<br><span style="color:#2a6aa0">[알바생]을 고용하면 반죽 붓기를 도와줘요</span>':''}${S.helper?`<br><span style="color:#2a6aa0">오늘의 알바생: ${HELPERS[S.helper].name}</span>`:''}
   <br><span style="font-size:17px;color:#7a6a5a">영업 중에 재료가 떨어지면 [긴급 배달](값 2배, 10초 뒤 도착)만 가능해요</span></div>`;
  h+=`<div style="font-size:21px;margin:16px 2px 4px;color:#7a2f12">오늘의 미션 (달성하면 바로 보상!)</div>`+misHTML();
@@ -904,6 +907,7 @@ function updateDay(dt){if(S.phase!=='open')return;S.dayT+=dt;
  if(S.gasT>0){S.gasT-=dt;if(S.gasT<=0)toast('가스 불이 다시 세졌어요!','#b8ffa0');}const act=S.customers.filter(c=>c.state!=='leave').length;
  const ro=rushOn();if(ro&&!S.rushMsg){S.rushMsg=1;toast('퇴근 러시 시작! 손님이 몰려와요 · 수익 ×1.5','#ffcc55');sfx('dayOpen');}if(!ro&&S.rushMsg===1&&S.dayT>=S.dayLen*0.56){S.rushMsg=2;toast('퇴근 러시가 끝났어요','#ffe9b8');}
  if(S.dayT<S.dayLen*0.9&&S.spawned<S.planned&&act<4&&S.dayT>=S.nextSpawn){const sp=S.specialAt&&S.specialAt[S.spawned];spawnCustomer(sp);S.spawned++;S.today.arrived++;S.nextSpawn=S.dayT+(S.dayLen*0.85/S.planned)*rnd(0.7,1.25)*(ro?0.55:1.15);}
+ if(act===0&&S.spawned<S.planned&&S.nextSpawn-S.dayT>2.5&&S.dayT<S.dayLen*0.9)S.nextSpawn=S.dayT+1.2;
  if(!S.closedMsg&&S.dayT>=S.dayLen*0.9&&S.spawned<S.planned){S.closedMsg=1;toast('곧 마감! 남은 손님만 응대해요','#ffcc55');}
  if(!S.dayEnding&&(S.dayT>=S.dayLen*0.9||S.spawned>=S.planned)&&S.customers.length===0&&!flyers.length){S.dayEnding=1;toast(S.spawned>=S.planned?'오늘 손님을 모두 맞았어요! 마감합니다':'영업 시간 끝! 마감합니다','#b8ffa0');setTimeout(endDay,1400);}
  for(let i=S.rushQ.length-1;i>=0;i--){const r=S.rushQ[i];r.t-=dt;if(r.t<=0){S.stock[r.k]+=r.n;S.rushQ.splice(i,1);sfx('arrive');toast(`긴급 배달 도착! ${INGS[r.k].name} +${r.n}개`,'#b8ffa0');}}}
@@ -1234,7 +1238,7 @@ $('ovLoad').onclick=()=>startGame('manual');$('ovNew').onclick=()=>startGame('ne
 $('ovTitle').onclick=()=>{['over','prep','result'].forEach(id=>$(id).classList.add('hidden'));S.mode='title';if(sizzleG&&AC)sizzleG.gain.value=0;applyVol();refreshTitle();$('title').classList.remove('hidden');};
 try{document.fonts&&document.fonts.load('22px Jua');}catch(e){}
 requestAnimationFrame(frame);
-window.__G={get S(){return S;},RD_DAY,UPG_DAY,HELP_DAY,rentOf,helperAct,HELPERS,wageOf,openShare,checkAttend,moldAt,checkAch,checkMissions,genMissions,openBook,setGeometry,renderUP,rackCap,specialOrder,rushOn,SFX,BUF,get bgmSrc(){return bgmSrc},get sizzleSrc(){return sizzleSrc},get AC(){return AC},VOL,endDay,nextDay,startMorning,recNeed,addDis,manualSave,startGame,moldTap,handleTap,packAction,deliver,startResearch,tap,current,FLAVORS,spawnCustomer,render,update};
+window.__G={get S(){return S;},rdCost,upCost,RD_DAY,UPG_DAY,HELP_DAY,rentOf,helperAct,HELPERS,wageOf,openShare,checkAttend,moldAt,checkAch,checkMissions,genMissions,openBook,setGeometry,renderUP,rackCap,specialOrder,rushOn,SFX,BUF,get bgmSrc(){return bgmSrc},get sizzleSrc(){return sizzleSrc},get AC(){return AC},VOL,endDay,nextDay,startMorning,recNeed,addDis,manualSave,startGame,moldTap,handleTap,packAction,deliver,startResearch,tap,current,FLAVORS,spawnCustomer,render,update};
 </script>
 </body>
 </html>
