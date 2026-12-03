@@ -19,7 +19,7 @@
 <style>
 html,body{margin:0;height:100%;width:100%;position:fixed;left:0;top:0;right:0;bottom:0;background:#140d18;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body,button{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-#wrap{position:absolute;left:0;top:0;width:720px;height:1280px;transform-origin:0 0;overflow:hidden}
+#wrap{position:fixed;left:0;top:0;width:720px;height:1280px;transform-origin:0 0;overflow:hidden;transform:scale(.3)}
 #c{display:block;width:720px;height:1280px;image-rendering:pixelated}
 .hidden{display:none!important}
 .panel{z-index:5;position:absolute;left:24px;top:96px;width:672px;height:1080px;background:#f4e3c0;color:#3a2418;
@@ -205,8 +205,10 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const lo=document.createElement('canvas');lo.width=LW;lo.height=LH;const lx=lo.getContext('2d');
 const wrap=document.getElementById('wrap');
 let SCALE=1;
-function fit(){const vv=window.visualViewport,de=document.documentElement;let w=de.clientWidth||innerWidth,h=de.clientHeight||innerHeight;
- if(vv&&vv.width&&vv.height&&vv.scale<=1.01){w=vv.width;h=vv.height;}if(!w||!h||w<50||h<50)return;
+function fit(){const vv=window.visualViewport,de=document.documentElement,sc0=screen||{};
+ // 카톡 등 인앱 브라우저가 화면 폭을 게임 폭(720)으로 잘못 알려주는 경우가 있어, 가장 작은 값을 실제 화면으로 사용
+ const ws=[vv&&vv.width,de.clientWidth,innerWidth,sc0.width].filter(v=>v&&v>50),hs=[vv&&vv.height,de.clientHeight,innerHeight,sc0.height].filter(v=>v&&v>50);
+ if(!ws.length||!hs.length)return;const w=Math.min(...ws),h=Math.min(...hs);
  const sc=Math.min(w/W,h/H);if(Math.abs(sc-SCALE)<0.0005&&wrap.style.transform)return;SCALE=sc;wrap.style.transform=`translate(${(w-W*SCALE)/2}px,${(h-H*SCALE)/2}px) scale(${SCALE})`;}
 addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));addEventListener('load',fit);
 if(window.visualViewport)visualViewport.addEventListener('resize',fit);document.addEventListener('visibilitychange',fit);
