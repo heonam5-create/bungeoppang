@@ -185,6 +185,7 @@ body,button{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
     <li>날마다 <b>오늘의 미션</b> 3개를 깨면 보상! <b>[도감·업적]</b>에서 업적·손님 도감·최고 기록을 확인해요</li>
     <li>아침에 <b>[업그레이드]</b>로 화력·보온대·틀을 키울 수 있고, 가끔 <b>이벤트</b>(방송 촬영·눈 폭탄·재료 할인·가스 고장)가 생겨요</li>
     <li>PERFECT를 연속으로 내면 <b>콤보 보너스</b>, 영업 중간의 <b>러시 타임</b>은 수익 1.5배, 가끔 <b>특별 손님</b>도 와요</li>
+    <li>9일차부터 <b>단체 예약</b>(20~30개)이 들어와요. 픽업 시간 전에 미리 구워 보온대에 쌓아 두세요</li>
     <li>덜 익거나 탄 건 버려져요. 늦으면 손님이 <b>화내며 떠나고</b> 불만족이 쌓여요 (100%면 게임 오버)</li>
    </ul>
   </div>
@@ -550,6 +551,7 @@ function makeSpecialSprites(type){let specs=[],w=44;
  if(type==='grandma'){const p=personSpec('elder');Object.assign(p,{hairStyle:'bob',hair:[236,236,240],coat:[200,110,140],scarf:[250,210,90],hat:null,glasses:true});specs=[[p,2]];}
  if(type==='kid'){const p=Object.assign(personSpec('man'),{child:true,hat:[230,60,60],coat:[255,200,60],hairStyle:'short',scarf:[90,160,230]});specs=[[p,8]];}
  if(type==='group'){w=72;specs=[0,1,2].map(i=>{const p=personSpec('student');p.backpack=pick([[220,80,60],[60,140,90],[240,190,60],[80,120,200]]);return [p,i*15];});}
+ if(type==='bulk'){w=72;const a=personSpec('office'),b2=Object.assign(personSpec('woman'),{book:1}),c3=Object.assign(personSpec('office'),{glasses:true});a.brief=false;specs=[[a,0],[b2,15],[c3,30]];}
  const h=66,out={w,h};
  for(const ex of ['happy','neutral','worried','angry']){const c=mk(w,h),g=c.getContext('2d');for(const [p,ox] of specs.slice().reverse())drawPerson(g,ox,h-2,p,ex);
   if(type==='critic'){rect(g,30,40,8,10,[240,236,220]);rect(g,31,42,6,1,[120,120,130]);rect(g,31,44,6,1,[120,120,130]);rect(g,31,46,4,1,[120,120,130]);}
@@ -558,6 +560,7 @@ function makeSpecialSprites(type){let specs=[],w=44;
 const SPECIAL={critic:{name:'음식 평론가',short:'평론가',pat:1.0,enter:['평론가입니다. 맛을 한번 보죠.','소문난 집이라던데, 어디 볼까요?']},
  grandma:{name:'단골 할머니',short:'할머니',pat:1.8,enter:['아이고, 오늘도 왔어요~','우리 사장님 붕어빵이 최고야~']},
  kid:{name:'꼬마 손님',short:'꼬마',pat:1.25,enter:['저기요! 붕어빵 하나만 주세요!','용돈 모아서 왔어요!']},
+ bulk:{name:'단체 예약 손님',short:'예약',pat:0.42,enter:['예약했던 단체 주문 찾으러 왔어요!','주문해 둔 거 다 됐나요?','행사용 붕어빵 가지러 왔습니다!']},
  group:{name:'단체 학생',short:'단체',pat:2.2,enter:['저희 반 친구들 거예요! 많이 주세요!','선생님이 사주신대요! 잔뜩이요!']}};
 function personSpec(type){const p={skin:pick(SKIN),hair:pick(HAIRC),coat:pick(COATS),pants:pick(PANTS),scarf:Math.random()<0.6?pick(SCARFS):null,hairStyle:'short'};
  if(type==='man'){p.hat=Math.random()<0.45?pick(COATS):null;p.puffer=Math.random()<0.6;}
@@ -591,7 +594,7 @@ const NEWCUS={
 const CUS_DAY={man:1,woman:1,office:1,student:1,elder:1,family:1,grandma:2,kid:2,critic:3,group:4};for(const k in NEWCUS)CUS_DAY[k]=NEWCUS[k].day;
 function pickType(){return pick(TYPES.concat(Object.keys(NEWCUS).filter(k=>NEWCUS[k].day<=S.day)));}
 function makeCustomerSprites(type){
- if(type==='critic'||type==='grandma'||type==='kid'||type==='group')return makeSpecialSprites(type);
+ if(type==='critic'||type==='grandma'||type==='kid'||type==='group'||type==='bulk')return makeSpecialSprites(type);
  if(NEWCUS[type]){const N=NEWCUS[type];let sp=N.mk();if(!Array.isArray(sp))sp=[[sp,2]];const w=N.w||44,h=66,out={w,h};
   for(const ex of ['happy','neutral','worried','angry']){const c=mk(w,h),g=c.getContext('2d');for(const [p,ox] of sp)drawPerson(g,ox,h-2,p,ex);if(N.extra)N.extra(g);
    outline(c);out[ex]=c;const dc=mk(w,h),dg=dc.getContext('2d');dg.drawImage(c,0,0);dg.globalCompositeOperation='source-atop';dg.fillStyle='rgba(20,18,46,0.32)';dg.fillRect(0,0,w,h);out[ex+'D']=dc;}
@@ -765,7 +768,7 @@ function updateMolds(dt){let cooking=0;const R=RATE*fireMul()*(S.gasT>0?0.6:1);f
 // ================= 손님 =================
 const SLOT_X=[128,92,60,28],FOOT=[206,192,192,192];
 function current(){const c=S.customers[0];return c&&(c.state==='wait')?c:null;}
-function spawnCustomer(sp,ft){const type=sp||ft||pickType();const c={id:++S.cid,type,special:sp||null,umb:pick([[220,60,60],[60,120,220],[250,200,60],[90,180,110],[200,100,200],[240,140,60],[70,70,80]]),isNew:NEWCUS[type]&&!S.seen[type]?1:0,rush:rushOn(),spr:makeCustomerSprites(type),x:-50,state:'walk',bubbles:[],bubble:null,talkT:rnd(8,12),order:null,qwait:0,pat:1,maxPat:1,leaveDir:1,bob:Math.random()*6};
+function spawnCustomer(sp,ft){const type=sp||ft||pickType();const c={id:++S.cid,type,special:sp||null,umb:pick([[220,60,60],[60,120,220],[250,200,60],[90,180,110],[200,100,200],[240,140,60],[70,70,80]]),isNew:NEWCUS[type]&&!S.seen[type]?1:0,rush:rushOn()&&sp!=='bulk',spr:makeCustomerSprites(type),x:-50,state:'walk',bubbles:[],bubble:null,talkT:rnd(8,12),order:null,qwait:0,pat:1,maxPat:1,leaveDir:1,bob:Math.random()*6};
  S.customers.push(c);sfx('enter');if(c.isNew&&!(S.metNew||(S.metNew={}))[type]){S.metNew[type]=1;toast(`새로운 손님 등장! ${NEWCUS[type].name}`,'#a8e4ff');}}
 function genOrder(){const n=S.unlocked,f=FLAVORS.slice(0,n);
  if(n===1)return [{f:'red',n:pick([2,3,3,5])}];
@@ -777,6 +780,7 @@ function genOrder(){const n=S.unlocked,f=FLAVORS.slice(0,n);
  if(kinds>1&&tot<3)lines[0].n++;return lines;}
 function specialOrder(t){const n=S.unlocked,ids=FLAVORS.slice(0,n).map(f=>f.id);
  if(t==='kid')return [{f:pick(ids),n:1}];
+ if(t==='bulk'&&S.bulk)return S.bulk.order.map(l=>({f:l.f,n:l.n}));
  if(t==='grandma'){if(!S.grandmaFav||!ids.includes(S.grandmaFav))S.grandmaFav=pick(ids.slice(0,Math.min(3,n)));return [{f:S.grandmaFav,n:ri(2,3)}];}
  const k=t==='critic'?Math.min(3,n):Math.min(n,ri(1,3));const pickN=shuffle(ids.slice()).slice(0,k).sort((a,b)=>ids.indexOf(a)-ids.indexOf(b));
  if(t==='critic')return pickN.map(f=>({f,n:k===1?3:1+(Math.random()<0.4?1:0)}));
@@ -803,7 +807,7 @@ function updateCustomers(dt){
   if(c.state==='wait'){if(!S.paused)c.pat-=dt;c.talkT-=dt;const ratio=c.pat/c.maxPat;
    if(!c.warned&&ratio<0.18){c.warned=1;c.bubbles=[];c.bubble=null;say(c,pick(['이제 정말 갈 거예요!','더는 못 기다려요! 빨리요!','계속 이러면 그냥 갈래요!']),2.6);sfx('warn');c.talkT=rnd(8,12);}
    else if(c.talkT<=0&&!anyBubble()&&!c.bubbles.length){say(c,line_(ratio<0.4?'late':(Math.random()<0.3?wcat():'wait')),2.6);c.talkT=rnd(10,16);}
-   if(c.pat<=0){c.state='leave';c.mood='angry';c.angryT=0.7;c.bubbles=[];c.bubble=null;say(c,line_('angry'),2.4);sfx('angry');S.today.angry++;if(c.special==='critic'){S.today.critic='bad';}returnBag();addDis(25,'주문이 안 나와서 손님이 화가 나 떠났어요');}}
+   if(c.pat<=0){if(c.special==='bulk'&&S.bulk){S.bulk.done=2;toast('단체 예약 손님이 기다리다 돌아갔어요...','#ff9a7a');}c.state='leave';c.mood='angry';c.angryT=0.7;c.bubbles=[];c.bubble=null;say(c,line_('angry'),2.4);sfx('angry');S.today.angry++;if(c.special==='critic'){S.today.critic='bad';}returnBag();addDis(25,'주문이 안 나와서 손님이 화가 나 떠났어요');}}
   if(c.state==='leave'&&c.x>=399)c.dead=true;});
  S.customers=S.customers.filter(c=>!c.dead);
  S.queueTalkT-=dt;if(S.queueTalkT<=0){const q=S.customers.filter(c=>c.state==='queue'&&!c.moving);if(q.length&&!anyBubble()){const qc=pick(q);say(qc,line_(qc.qwait>45?'late':(Math.random()<0.3?wcat():'wait')),2.4);}S.queueTalkT=rnd(14,22);}}
@@ -839,15 +843,15 @@ function packAction(){const c=current();if(!c){msg('주문한 손님이 없어�
 function deliver(){const c=current();if(!c||!S.bag.sealed)return;let sum=0,perf=0,poor=0;
  let cbx=0;for(const it of S.bag.items){const f=fl(it.f),v=f.price*QMUL[it.q];sum+=v;cbx+=f.price*(it.cb||0);if(it.q==='perfect')perf++;if(it.q==='under'||it.q==='over')poor++;}
  const ratio=c.pat/c.maxPat;let tip=ratio>0.6?Math.round(sum*0.1):0;sum+=cbx;let rushX=c.rush?Math.round(sum*0.5):0;sum+=rushX;
- let critX=0;const allPerf=perf===S.bag.items.length;if(c.special==='critic'){if(allPerf){critX=Math.round(sum*0.5);S.today.critic='good';}else S.today.critic='bad';}sum+=critX;
+ let critX=0;const allPerf=perf===S.bag.items.length;if(c.special==='critic'){if(allPerf){critX=Math.round(sum*0.5);S.today.critic='good';}else S.today.critic='bad';}sum+=critX;let bulkX=0;if(c.special==='bulk'){bulkX=Math.round(sum*0.15);if(S.bulk)S.bulk.done=1;S.stats.bulk=(S.stats.bulk||0)+1;}sum+=bulkX;
  sum=Math.round((sum+tip)/10)*10;if(rushX)S.today.rushRev=(S.today.rushRev||0)+sum;
  S.money+=sum;S.total+=sum;S.sold+=S.bag.items.length;S.served++;S.today.served++;S.today.sold+=S.bag.items.length;for(const it of S.bag.items){S.today.flavorSold[it.f]=(S.today.flavorSold[it.f]||0)+1;S.flavorTotal[it.f]=(S.flavorTotal[it.f]||0)+1;}S.seen[c.type]=(S.seen[c.type]||0)+1;if(c.special)S.today.specialServed++;if(c.special==='group')S.stats.group=1;S.today.perfect+=perf;S.today.revenue+=sum;
  const cx=(c.x+20)*2,cy=330;for(let i=0;i<Math.min(14,4+Math.floor(sum/300));i++)coins.push({x:cx+rnd(-20,20),y:cy+rnd(-10,10),t:-i*0.06,dur:0.75});
- floatTxt('+'+won(sum),600,250,'#ffe066',36);if(perf)floatTxt(`PERFECT ×${perf} 보너스!`,600,300,'#fff',20);if(tip)floatTxt('빠른 서비스 팁 +'+won(tip),600,334,'#b8ffa0',18);if(cbx)floatTxt('콤보 보너스 +'+won(cbx),600,366,'#ffb0f0',18);if(rushX)floatTxt(rushName()+' ×1.5!',600,398,'#ffcc55',20);
+ floatTxt('+'+won(sum),600,250,'#ffe066',36);if(perf)floatTxt(`PERFECT ×${perf} 보너스!`,600,300,'#fff',20);if(tip)floatTxt('빠른 서비스 팁 +'+won(tip),600,334,'#b8ffa0',18);if(cbx)floatTxt('콤보 보너스 +'+won(cbx),600,366,'#ffb0f0',18);if(rushX)floatTxt(rushName()+' ×1.5!',600,398,'#ffcc55',20);if(bulkX){floatTxt('대량 주문 보너스 +'+won(bulkX),600,398,'#b8ffb0',20);toast(`${S.bulk?S.bulk.name:'단체 예약'} 완료! 보너스 +${won(bulkX)}`,'#b8ffb0');}
  if(c.special==='critic'){if(critX){toast('평론가 극찬! 보너스 +'+won(critX)+' · 내일 손님 +2명','#ffe066');sfx('research');}else{toast('평론가: "음... 기대 이하네요." 평판이 떨어졌어요','#ff9a7a');}}
  if(c.special==='grandma'){S.grandmaVisits=(S.grandmaVisits||0)+1;if(S.grandmaVisits%3===0){S.stats.gift=1;const k=fl(S.grandmaFav).ing,g=12;S.stock[k]+=g;setTimeout(()=>{toast(`단골 할머니가 고맙다며 ${INGS[k].name} ${g}개를 주셨어요!`,'#b8ffa0');sfx('arrive');},1200);}}
  flyers.push({spr:ICON.bagSealed,x0:283,y0:483,x1:c.x+8,y1:150,t:0,dur:0.4});
- c.bubbles=[];c.bubble=null;say(c,c.special==='critic'?(allPerf?'훌륭하군요! 별 다섯 개 드리죠.':'음... 기대 이하네요.'):c.special==='kid'?'와아! 고맙습니다!':c.special==='grandma'?'역시 여기가 최고야~ 또 올게요':c.special==='group'?'우와! 잘 먹겠습니다!!':poor>S.bag.items.length/2?'음... 다음엔 더 잘 구워주세요!':line_('recv'),2.0);c.mood=(c.special==='critic'&&!allPerf)||poor>S.bag.items.length/2?'neutral':'happy';c.state='thanks';c.thankT=1.8;
+ c.bubbles=[];c.bubble=null;say(c,c.special==='critic'?(allPerf?'훌륭하군요! 별 다섯 개 드리죠.':'음... 기대 이하네요.'):c.special==='kid'?'와아! 고맙습니다!':c.special==='grandma'?'역시 여기가 최고야~ 또 올게요':c.special==='bulk'?'덕분에 행사 잘 치르겠어요! 또 주문할게요!':c.special==='group'?'우와! 잘 먹겠습니다!!':poor>S.bag.items.length/2?'음... 다음엔 더 잘 구워주세요!':line_('recv'),2.0);c.mood=(c.special==='critic'&&!allPerf)||poor>S.bag.items.length/2?'neutral':'happy';c.state='thanks';c.thankT=1.8;
  const n0=S.bag.items.length;{const n=S.bag.items.length;let dd=0;if(ratio<0.25)dd+=6;if(poor>n/2)dd+=6;if(c.special==='critic'&&!allPerf)dd+=8;if(dd)addDis(dd,c.special==='critic'&&!allPerf?'평론가가 실망했어요':ratio<0.25?'너무 늦게 나왔어요':'굽기가 아쉬웠어요');else addDis(perf===n?-8:-4);}
  S.bag={items:[],sealed:false};setTimeout(()=>{checkMissions();checkAch();},600);sfx('cash');if(tip)sfx('tip');if(perf&&perf===n0)sfx('happy');
  if(S.tutorial>0){S.tutorial--;if(S.tutorial===0)toast('기본기 완성! 돈을 모아 아침에 [연구개발]로 새 맛을 만들어요','#b8ffa0');}}
@@ -919,7 +923,7 @@ function nextUnlocks(){const L=[];if(S.unlocked<8&&S.day<RD_DAY[S.unlocked])L.pu
  for(const k in UPG_DAY){const lv=S.up[k];if(lv<UPG_DAY[k].length&&S.day<UPG_DAY[k][lv])L.push(`${UPG[k].name} ${lv+1}단계: ${UPG_DAY[k][lv]}일차`);}
  return L.sort((a,b)=>parseInt(a.split(': ')[1])-parseInt(b.split(': ')[1])).slice(0,3);}
 const UPG={fire:{name:'화력 강화',cost:[8000,20000,40000],eff:l=>`굽는 속도 +${[0,12,25,38][l]}%`,desc:'붕어빵이 더 빨리 익어요. 대신 타이밍도 빨라져요'},
- rack:{name:'보온대 확장',cost:[10000,25000],eff:l=>`보온대 ${[12,16,20][l]}칸`,desc:'꺼낸 붕어빵을 더 많이 보관해요'},
+ rack:{name:'보온대 확장',cost:[10000,25000],eff:l=>`보온대 ${[12,16,20][l]}칸`,desc:'꺼낸 붕어빵을 더 많이 보관해요 · 단체 예약 주문 준비에 유리'},
  swipe:{name:'스르륵 손놀림',cost:[15000,35000,60000],eff:l=>['기술 없음','쓸어서 반죽 붓기','+ 속재료·덮기·닫기','+ 뒤집기·꺼내기'][l],desc:'손가락으로 틀 위를 쓱 쓸면 지나간 틀이 한 번에 진행돼요'},
  mold:{name:'붕어빵 틀 추가',cost:[50000],eff:l=>`틀 ${l?12:10}개`,desc:'한 번에 더 많이 구울 수 있어요 (틀이 조금 작아져요)'}};
 const HELPERS={student:{name:'대학생 지민',wage:2500,molds:2,sig:0.08,iv:0.9,desc:'틀 2칸을 맡아 처음부터 끝까지 구워요. 실력 보통',coat:[90,150,210],hair:[40,30,30]},
@@ -929,7 +933,7 @@ const COUNTER={name:'카운터 알바 하늘',wage:1000,desc:'굽기는 안 해�
 function wageOf(k){const w=k==='counter'?COUNTER.wage:HELPERS[k].wage;return Math.round(w*(1+Math.max(0,S.day-2)*0.03)/100)*100;}
 const helperSpr={};
 function helperSprite(k){if(helperSpr[k])return helperSpr[k];const H=k==='counter'?COUNTER:HELPERS[k];const p=Object.assign(personSpec(k==='vet'?'woman':'man'),{coat:[245,245,240],pants:[60,60,70],scarf:null,hat:null,hairStyle:k==='vet'||k==='counter'?'bob':'short',hair:H.hair,muffs:null,brief:false,backpack:null,glasses:false});
- const out={};for(const ex of ['happy','neutral']){const c=mk(44,66),g=c.getContext('2d');drawPerson(g,2,64,p,ex);rect(g,13,30,18,4,H.coat);rect(g,15,34,14,14,H.coat);rect(g,15,34,14,1,mul(H.coat,1.2));rect(g,8,4,28,5,[250,250,250]);rect(g,10,2,24,3,[250,250,250]);outline(c);out[ex]=c;}
+ const out={};for(const ex of ['happy','neutral']){const c=mk(44,66),g=c.getContext('2d');drawPerson(g,2,64,p,ex);rect(g,13,30,18,4,H.coat);rect(g,15,34,14,14,H.coat);rect(g,15,34,14,1,mul(H.coat,1.2));outline(c);out[ex]=c;}
  const f=mk(32,32);f.getContext('2d').drawImage(out.happy,6,0,32,32,0,0,32,32);out.face=f;helperSpr[k]=out;return out;}
 const glove=(()=>{const c=mk(14,12),g=c.getContext('2d');rect(g,2,4,9,7,[250,250,250]);rect(g,2,1,2,4,[250,250,250]);rect(g,5,0,2,5,[250,250,250]);rect(g,8,1,2,4,[250,250,250]);rect(g,10,5,3,3,[250,250,250]);rect(g,2,10,9,1,[200,200,210]);outline(c);return c;})();
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v);}
@@ -984,18 +988,23 @@ function planDay(){const d=S.day,DF=D(),w=WEATHER[S.weather];S.weekend=weekendOf
  S.repBonus=S.lastStars===3?2:S.lastStars===2?1:0;
  S.planned=Math.min(DF.cap+(S.event==='storm'?6:0),Math.round((DF.base+(d-1)*DF.grow)*w.mul*(S.weekend?1.25:1)*(S.event==='storm'?1.35:1)+S.repBonus+(S.critBonus||0)))+(S.launchBonus||0);S.dayLen=Math.min(180,(140+d*2.5)*DF.len);}
 function recNeed(){const n=S.unlocked,fish=S.planned*(n===1?3.3:2.5+Math.min(4,n)*0.4);const ws=FLAVORS.slice(0,n).map((x,i)=>(1+i*0.6+(i===n-1?1.5:0))*(S.launch===i?3:1)),tot=ws.reduce((a,b)=>a+b,0);
- const r={batter:Math.ceil(fish*2*1.1)};FLAVORS.slice(0,n).forEach((f,i)=>{r[f.ing]=(r[f.ing]||0)+fish*ws[i]/tot*f.use*1.15;});for(const k in r)r[k]=Math.ceil(r[k]);return r;}
+ const r={batter:Math.ceil(fish*2*1.1)};FLAVORS.slice(0,n).forEach((f,i)=>{r[f.ing]=(r[f.ing]||0)+fish*ws[i]/tot*f.use*1.15;});if(S.bulk)for(const l of S.bulk.order){const f=fl(l.f);r.batter+=l.n*2;r[f.ing]=(r[f.ing]||0)+l.n*f.use;}for(const k in r)r[k]=Math.ceil(r[k]);return r;}
 function startMorning(){S.phase='prep';S.customers=[];S.molds.forEach(m=>Object.assign(m,{state:'empty',f:null,a:0,b:0,flips:0,anim:null}));S.rack=[];S.bag={items:[],sealed:false};S.rushQ=[];
  S.weather=pickWeather();S.launch=null;S.launchBonus=0;S.combo=0;S.rushMsg=0;S.helper=null;S.helperT=0;S.counter=false;S.molds.forEach(m=>m.h=false);S.critBonus=S.nextCritBonus||0;S.nextCritBonus=0;S.event=S.day>=3&&Math.random()<0.4?pick(['tv','storm','sale']):null;if(S.event==='storm'){const w=WEATHER[S.weather];if(w.rain||w.day||w.snow<90)S.weather=4;}setBack();S.gasT=0;S.gasDone=0;S.gasAt=S.day>=2&&Math.random()<0.28?rnd(0.2,0.7):null;planDay();S.today=newToday();S.dayT=0;S.spawned=0;S.nextSpawn=2;S.closedMsg=0;S.dayEnding=0;
  {const d=S.day,L=[];if(d>=2&&Math.random()<0.45)L.push('grandma');if(d>=2&&Math.random()<0.5)L.push('kid');if(d>=3&&Math.random()<0.35)L.push('critic');if(d>=4&&Math.random()<0.3)L.push('group');
-  S.specialAt={};const idx=shuffle(Array.from({length:Math.max(0,S.planned-2)},(_,i)=>i+1));L.forEach((t,i)=>{if(idx[i]!=null)S.specialAt[idx[i]]=t;});S.specialList=Object.values(S.specialAt);S.newAt={};Object.keys(NEWCUS).filter(k=>NEWCUS[k].day===d).concat(shuffle(Object.keys(NEWCUS).filter(k=>d>NEWCUS[k].day&&!S.seen[k]&&Math.random()<0.5)).slice(0,2)).forEach(t=>{let i=1;while(S.specialAt[i]||S.newAt[i])i++;if(i<S.planned)S.newAt[i]=t;});S.newList=Object.values(S.newAt).filter(t=>NEWCUS[t].day===d);}
+  S.specialAt={};const idx=shuffle(Array.from({length:Math.max(0,S.planned-2)},(_,i)=>i+1));L.forEach((t,i)=>{if(idx[i]!=null)S.specialAt[idx[i]]=t;});S.bulk=null;
+  if(d>=9&&S.planned>=8&&(d===9||Math.random()<0.35)){const n=S.unlocked,ids=FLAVORS.slice(0,n).map(f=>f.id),k=Math.min(n,ri(1,3)),fs=shuffle(ids.slice()).slice(0,k);const tot=Math.min(30,Math.max(20,rackCap()+(S.up.mold?2:0)+ri(4,8)));const per=Math.floor(tot/k);
+   const at=rnd(0.48,0.66);
+   const m=Math.round(300*at/10)*10,hh=(WEATHER[S.weather].day?11:17)+Math.floor(m/60),mm=m%60;
+   S.bulk={at,name:pick(['회사 단체 주문','학원 간식 주문','교회 행사 주문','경로당 잔치 주문','동아리 MT 주문','공사장 새참 주문','유치원 간식 주문']),order:fs.map((f,i)=>({f,n:i===0?tot-per*(k-1):per})),time:`${hh>12?hh-12:hh}시${mm?' '+mm+'분':''}쯤`,done:0};}
+  S.specialList=Object.values(S.specialAt).filter(t=>t!=='bulk');S.newAt={};Object.keys(NEWCUS).filter(k=>NEWCUS[k].day===d).concat(shuffle(Object.keys(NEWCUS).filter(k=>d>NEWCUS[k].day&&!S.seen[k]&&Math.random()<0.5)).slice(0,2)).forEach(t=>{let i=1;while(S.specialAt[i]||S.newAt[i])i++;if(i<S.planned)S.newAt[i]=t;});S.newList=Object.values(S.newAt).filter(t=>NEWCUS[t].day===d);}
  genMissions();
  [parts,flyers,floats,coins,perfectFx].forEach(a=>a.length=0);save();renderPrep();setTimeout(()=>sfx('morning'),300);$('prep').classList.remove('hidden');syncPause();setTimeout(()=>{if(S.mode==='play'&&S.phase==='prep'&&!S.over)checkAttend();},700);}
 function stars(n){return '★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';}
 function renderPrep(){const w=WEATHER[S.weather],r=recNeed();
  $('prepTitle').innerHTML=`${S.day}일차 아침 준비<small>${S.day<=SEASON?`겨울 시즌 ${S.day} / ${SEASON}일`:'보너스 영업'} · 난이도 ${D().name}</small>`;
  let h=(S.event?`<div class="wbox" style="background:#7a2f12"><big>오늘의 이벤트: ${EVENTS[S.event].name}</big><br>${EVENTS[S.event].desc}</div>`:'')+`<div class="wbox"><big>오늘 날씨: ${w.name} · ${tempStr(w.temp)}</big><br>${w.mul>1?`붕어빵 생각나는 날씨! 손님 ×${w.mul}`:'평범한 날이에요'}${w.rain?' · 손님들이 우산 쓰고 와요':''}${S.weekend?' · <b style="color:#ffcc55;font-weight:normal">주말 손님 ×1.25</b>':''}${S.repBonus?` · 어제 평판 보너스 +${S.repBonus}명`:''}${S.critBonus?` · 평론가 극찬 효과 +${S.critBonus}명`:''}${S.launch!=null?`<br><b style="color:#ffcc55;font-weight:normal">신메뉴 출시일! ${FLAVORS[S.launch].name} 주문이 몰려요 · 손님 +${S.launchBonus}명</b>`:''}<br>
-  찾아올 손님 <big>최대 약 ${S.planned}명</big> · 영업 시간 약 ${Math.round(S.dayLen/60*10)/10}분 (${w.day?'낮 11시~4시':'저녁 5시~10시'})<br><span style="font-size:18px">${w.day?'낮 1시쯤 점심 러시':'저녁 7시쯤 퇴근 러시'}: 손님이 몰리고 수익 ×1.5</span>${(S.newList||[]).length?`<br><span style="font-size:18px;color:#a8e4ff">새로운 손님이 찾아올 거예요: ${S.newList.map(t=>NEWCUS[t].name).join(', ')}</span>`:''}${(S.specialList||[]).length?`<br><span style="font-size:18px;color:#ffd27a">소문: ${S.specialList.map(t=>t==='critic'?'음식 평론가가 온대요!':t==='group'?'단체 학생 손님이 올지도':t==='grandma'?'단골 할머니가 오실 것 같아요':'꼬마 손님이 기웃거려요').join(' · ')}</span>`:''}</div>`;
+  찾아올 손님 <big>최대 약 ${S.planned}명</big> · 영업 시간 약 ${Math.round(S.dayLen/60*10)/10}분 (${w.day?'낮 11시~4시':'저녁 5시~10시'})<br><span style="font-size:18px">${w.day?'낮 1시쯤 점심 러시':'저녁 7시쯤 퇴근 러시'}: 손님이 몰리고 수익 ×1.5</span>${S.bulk?`<br><span style="font-size:18px;color:#b8ffb0">단체 예약: ${S.bulk.name} ${S.bulk.order.reduce((a,l)=>a+l.n,0)}개 (${S.bulk.order.map(l=>fl(l.f).short+' '+l.n+'개').join(', ')}) · ${S.bulk.time} 픽업<br>틀을 돌려 보온대에 미리 쌓아 두세요! 대량 보너스 +15%</span>`:''}${(S.newList||[]).length?`<br><span style="font-size:18px;color:#a8e4ff">새로운 손님이 찾아올 거예요: ${S.newList.map(t=>NEWCUS[t].name).join(', ')}</span>`:''}${(S.specialList||[]).length?`<br><span style="font-size:18px;color:#ffd27a">소문: ${S.specialList.map(t=>t==='critic'?'음식 평론가가 온대요!':t==='group'?'단체 학생 손님이 올지도':t==='grandma'?'단골 할머니가 오실 것 같아요':'꼬마 손님이 기웃거려요').join(' · ')}</span>`:''}</div>`;
  h+=`<div style="font-size:21px;margin:6px 2px 8px;color:#7a2f12">재료 점검 (오늘 추천량은 예상 손님 기준)</div>`;
  neededIngs().forEach(k=>{const sh=S.stock[k]<r[k];h+=`<div class="stat"><span>${INGS[k].name}</span><span>보유 <b style="color:${sh?'#d22':'#2a8a2a'}">${S.stock[k]}</b> / 추천 ${r[k]}개 ${sh?'· 부족!':'· 충분'}</span></div>`;});
  const short=neededIngs().some(k=>S.stock[k]<r[k]);
@@ -1020,8 +1029,8 @@ function updateDay(dt){if(S.phase!=='open')return;S.dayT+=dt;
  S.molds.forEach(m=>{if(m.hand>0)m.hand-=dt;});
  if(S.gasAt!=null&&!S.gasDone&&S.dayT>=S.dayLen*S.gasAt){S.gasDone=1;S.gasT=35;toast('앗! 가스 불이 약해졌어요. 35초 동안 천천히 구워져요','#ffb070');sfx('warn');}
  if(S.gasT>0){S.gasT-=dt;if(S.gasT<=0)toast('가스 불이 다시 세졌어요!','#b8ffa0');}const act=S.customers.filter(c=>c.state!=='leave').length;
- const ro=rushOn();if(ro&&!S.rushMsg){S.rushMsg=1;toast(rushName()+' 시작! 손님이 몰려와요 · 수익 ×1.5','#ffcc55');sfx('dayOpen');}if(!ro&&S.rushMsg===1&&S.dayT>=S.dayLen*0.56){S.rushMsg=2;toast(rushName()+'가 끝났어요','#ffe9b8');}
- if(S.dayT<S.dayLen*0.9&&S.spawned<S.planned&&act<4&&S.dayT>=S.nextSpawn){const sp=S.specialAt&&S.specialAt[S.spawned];spawnCustomer(sp,!sp&&S.newAt?S.newAt[S.spawned]:null);S.spawned++;S.today.arrived++;S.nextSpawn=S.dayT+(S.dayLen*0.85/S.planned)*rnd(0.7,1.25)*(ro?0.55:1.15);}
+ if(S.bulk&&!S.bulk.warn&&S.dayT>=(S.bulk.at-0.12)*S.dayLen){S.bulk.warn=1;toast(`곧 ${S.bulk.name} 손님이 와요! 보온대에 미리 구워 두세요`,'#b8ffb0');}const ro=rushOn();if(ro&&!S.rushMsg){S.rushMsg=1;toast(rushName()+' 시작! 손님이 몰려와요 · 수익 ×1.5','#ffcc55');sfx('dayOpen');}if(!ro&&S.rushMsg===1&&S.dayT>=S.dayLen*0.56){S.rushMsg=2;toast(rushName()+'가 끝났어요','#ffe9b8');}
+ if(S.dayT<S.dayLen*0.9&&S.spawned<S.planned&&act<4&&S.dayT>=S.nextSpawn){let sp=S.specialAt&&S.specialAt[S.spawned];if(S.bulk&&!S.bulk.sp&&S.dayT>=S.bulk.at*S.dayLen){sp='bulk';S.bulk.sp=1;if(S.specialAt[S.spawned])S.specialAt[S.spawned+1]=S.specialAt[S.spawned+1]||S.specialAt[S.spawned];}spawnCustomer(sp,!sp&&S.newAt?S.newAt[S.spawned]:null);S.spawned++;S.today.arrived++;S.nextSpawn=S.dayT+(S.dayLen*0.85/S.planned)*rnd(0.7,1.25)*(ro?0.55:1.15);}
  if(act===0&&S.spawned<S.planned&&S.nextSpawn-S.dayT>2.5&&S.dayT<S.dayLen*0.9)S.nextSpawn=S.dayT+1.2;
  if(!S.closedMsg&&S.dayT>=S.dayLen*0.9&&S.spawned<S.planned){S.closedMsg=1;toast('곧 마감! 남은 손님만 응대해요','#ffcc55');}
  if(!S.dayEnding&&(S.dayT>=S.dayLen*0.9||S.spawned>=S.planned)&&S.customers.length===0&&!flyers.length){S.dayEnding=1;toast(S.spawned>=S.planned?'오늘 손님을 모두 맞았어요! 마감합니다':'영업 시간 끝! 마감합니다','#b8ffa0');setTimeout(endDay,1400);}
@@ -1088,6 +1097,7 @@ const ACH=[
  ['mission10','미션 해결사','미션 10개 달성',3000,()=>(S.stats.missions||0)>=10],
  ['day10','열흘째 영업','10일차 도착',2000,()=>S.day>=10],
  ['day30','겨울 시즌 완주','30일차 영업 마치기',20000,()=>(S.stats.maxDay||0)>=30],
+ ['bulk3','대량 주문 달인','단체 예약 주문 3번 성공',3000,()=>(S.stats.bulk||0)>=3],
  ['seen15','손님 수집가','손님 15종 만나기',3000,()=>CUS_LIST.filter(t=>S.seen[t]).length>=15],
  ['seenAll','손님 도감 완성','모든 손님 30종 만나기',15000,()=>CUS_LIST.every(t=>S.seen[t])]];
 const CUS_LIST=['man','woman','office','student','elder','family','grandma','kid','critic','group'].concat(Object.keys(NEWCUS)).sort((a,b)=>CUS_DAY[a]-CUS_DAY[b]);
@@ -1268,7 +1278,7 @@ function hud(){txt('',0,0);const sx=12;lx;ctx.imageSmoothingEnabled=false;ctx.dr
  txt(savedFx>0?'저장됨':'저장',606,23,21,'#3a2418','center',null);
  ctx.drawImage(soundOn?ICON.spk:ICON.mute,664,16,40,34);
  if((S.combo||0)>=2){const bl=Math.floor(S.t*6)%2;txt(`콤보 ×${S.combo}`,360,421,18,bl?'#fff07a':'#ffcc55','center',null);}else txt('황금 붕어빵',360,421,17,'#ffe9b8','center',null);
- for(let i=0;i<8;i++){if(i<S.unlocked){const f=FLAVORS[i];txt(String(S.stock[f.ing]),(6+i*44+40)*2,(543+30)*2,15,S.stock[f.ing]<f.use?'#ff7a6a':'#fff','right');}}
+ for(let i=0;i<8;i++){if(i<S.unlocked){const f=FLAVORS[i];txt(f.short,(6+i*44+3)*2,(543+30)*2,13,'#ffe9b8','left');txt(String(S.stock[f.ing]),(6+i*44+40)*2,(543+30)*2,15,S.stock[f.ing]<f.use?'#ff7a6a':'#fff','right');}}
  for(let i=0;i<4;i++)txt(MENU[i].id==='deliver'&&S.bag.sealed?'전달하기!':MENU[i].name,(MBX(i)+43.5)*2,(583+46)*2,18,MENU[i].id==='deliver'&&S.bag.sealed?'#fff':'#e8d0b0','center');
  txt('보온대',28,966,15,'#ffe9b8','left');txt(`반죽 ${S.stock.batter}`,488,966,15,S.stock.batter<INGS.batter.low?'#ff8a6a':'#ffe9b8','right');
  const c=current();if(c){const need=c.order.reduce((s,l)=>s+l.n,0);txt(`${S.bag.items.length}/${need}`,668,1030,19,S.bag.sealed?'#b8ff90':'#ffe9b8','center');txt(S.bag.sealed?'전달!':'봉투',668,1060,16,'#ffe9b8','center');}
@@ -1298,13 +1308,13 @@ function render(){const g=lx;g.imageSmoothingEnabled=false;g.clearRect(0,0,LW,LH
  for(const p of parts){const a=clamp(p.life/p.max,0,1);let col;if(p.type==='steam')col=`rgba(255,255,255,${a*0.55})`;else if(p.type==='smoke')col=`rgba(150,140,140,${a*0.6})`;else if(p.type==='blk')col=`rgba(40,36,36,${a*0.75})`;else col=`rgba(255,${200+Math.floor(a*55)},90,${a})`;g.fillStyle=col;g.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
  for(const f of flyers){const t=clamp(f.t/f.dur,0,1),e=1-(1-t)*(1-t);const x=lerp(f.x0,f.x1,e),y=lerp(f.y0,f.y1,e)-Math.sin(t*Math.PI)*(f.trash?6:20);const s=f.scale?lerp(f.scale[0],f.scale[1],e):1;g.save();if(f.trash)g.globalAlpha=1-t;g.drawImage(f.spr,Math.round(x),Math.round(y),Math.round(f.spr.width*s),Math.round(f.spr.height*s));g.restore();}
  ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,W,H);ctx.drawImage(lo,0,0,W,H);
- {const w=WEATHER[S.weather];txt(`${S.event==='storm'?'눈 폭탄':w.name} · ${tempStr(w.temp)}${S.weekend?' · 주말':''}${S.event==='tv'?' · 방송 촬영 중':''}${S.gasT>0?' · 가스 약함':''}`,128,160,16,'#dfe8ff','left','rgba(20,20,50,0.8)');if(rushOn()){const bl=Math.floor(S.t*3)%2;ctx.fillStyle=bl?'rgba(200,40,30,0.9)':'rgba(160,30,20,0.9)';ctx.fillRect(20,176,250,30);txt(rushName()+'! 수익 ×1.5',145,191,18,'#fff3a0','center',null);}if(S.launch!=null&&S.phase==='open'&&S.dayT<20){txt(`신메뉴 ${FLAVORS[S.launch].name} 출시!`,145,216,17,'#ffe066','center','rgba(60,20,10,0.85)');}}
+ {const w=WEATHER[S.weather];if(S.bulk&&!S.bulk.done&&S.phase==='open'){const bt=S.bulk.order.reduce((a,l)=>a+l.n,0);ctx.fillStyle='rgba(20,60,30,0.85)';ctx.font=`15px ${FONT}`;const tx=`예약 ${bt}개 (${S.bulk.order.map(l=>fl(l.f).short+' '+l.n).join(', ')}) · ${S.bulk.time} 픽업 · 보온대 ${S.rack.length}/${rackCap()}`,tw2=ctx.measureText(tx).width+16;ctx.fillRect(120,124,tw2,24);txt(tx,128,136,15,'#c8ffc0','left',null);}txt(`${S.event==='storm'?'눈 폭탄':w.name} · ${tempStr(w.temp)}${S.weekend?' · 주말':''}${S.event==='tv'?' · 방송 촬영 중':''}${S.gasT>0?' · 가스 약함':''}`,128,160,16,'#dfe8ff','left','rgba(20,20,50,0.8)');if(rushOn()){const bl=Math.floor(S.t*3)%2;ctx.fillStyle=bl?'rgba(200,40,30,0.9)':'rgba(160,30,20,0.9)';ctx.fillRect(20,176,250,30);txt(rushName()+'! 수익 ×1.5',145,191,18,'#fff3a0','center',null);}if(S.launch!=null&&S.phase==='open'&&S.dayT<20){txt(`신메뉴 ${FLAVORS[S.launch].name} 출시!`,145,216,17,'#ffe066','center','rgba(60,20,10,0.85)');}}
  if(S.phase==='open'&&(S.helper||S.counter)){const badge=(k,x,label,col)=>{ctx.fillStyle='#1a1410';ctx.fillRect(x-2,402,184,36);ctx.fillStyle=col;ctx.fillRect(x,404,180,32);ctx.imageSmoothingEnabled=false;ctx.drawImage(helperSprite(k).face,x+2,404,32,32);txt(label,x+38,420,15,'#fff','left',null);};
   if(S.helper)badge(S.helper,14,`알바 ${HELPERS[S.helper].name.split(' ').pop()} · ${HELPERS[S.helper].molds}칸`,'#2a5a8a');if(S.counter)badge('counter',522,'카운터 하늘','#2a7a4a');}
  hud();for(let i=0;i<S.molds.length;i++)moldLabel(i);
  for(let i=0;i<S.molds.length;i++){const m=S.molds[i];if(!m.h)continue;const r=moldRect(i);txt('알바',(r.x+147)*2,(r.y+3)*2,12,'#e8f4ff','center',null);
   const ff=m.f||m.hf;if(ff&&m.state!=='empty'){const nm=fl(ff).short;ctx.font=`14px ${FONT}`;const tw=ctx.measureText(nm).width+10;ctx.fillStyle='rgba(40,90,160,0.92)';ctx.fillRect((r.x+3)*2,(r.y+2)*2,tw,20);txt(nm,(r.x+3)*2+tw/2,(r.y+2)*2+10,14,'#fff','center',null);}}ticketText();
- S.customers.forEach(c=>{if((c.special||c.isNew)&&!c.bubble&&c.state!=='leave'){const idx=c.state==='thanks'?0:active.indexOf(c),foot=idx===0?198:184,hx=(c.x+c.spr.w/2)*2,hy=(foot-c.spr.h+4)*2;const nm=c.special?(idx===0?SPECIAL[c.special].name:SPECIAL[c.special].short):(idx===0?'NEW! '+NEWCUS[c.type].name:'NEW!'),oy=idx>0&&idx%2===0?-24:0;ctx.font=`15px ${FONT}`;const tw=ctx.measureText(nm).width+14;ctx.fillStyle='rgba(122,47,18,0.9)';ctx.fillRect(hx-tw/2,hy-24+oy,tw,22);txt(nm,hx,hy-13+oy,15,'#ffe9a0','center',null);}});
+ S.customers.forEach(c=>{if((c.special||c.isNew)&&!c.bubble&&c.state!=='leave'){const idx=c.state==='thanks'?0:active.indexOf(c),foot=idx===0?198:184,hx=(c.x+c.spr.w/2)*2,hy=(foot-c.spr.h+4)*2;const nm=c.special?(idx===0?(c.special==='bulk'&&S.bulk?S.bulk.name:SPECIAL[c.special].name):SPECIAL[c.special].short):(idx===0?'NEW! '+NEWCUS[c.type].name:'NEW!'),oy=idx>0&&idx%2===0?-24:0;ctx.font=`15px ${FONT}`;const tw=ctx.measureText(nm).width+14;ctx.fillStyle='rgba(122,47,18,0.9)';ctx.fillRect(hx-tw/2,hy-24+oy,tw,22);txt(nm,hx,hy-13+oy,15,'#ffe9a0','center',null);}});
  S.customers.forEach(c=>drawBubble(c,c.state==='leave'||c.state==='thanks'?0:active.indexOf(c)));
  guide();
  for(const f of floats){const t=1-f.life/f.max;ctx.globalAlpha=clamp(f.life/0.4,0,1);txt(f.t,f.x,f.y-t*50,f.size,f.col,'center');ctx.globalAlpha=1;}
