@@ -61,6 +61,8 @@ body,button{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 #tsnow{position:absolute;left:0;top:0;right:0;bottom:0;width:720px;height:1280px;image-rendering:pixelated;pointer-events:none}
 .tin{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 30px}
 .how{background:rgba(30,16,12,.82);box-shadow:0 0 0 4px #3a2418,0 0 0 7px #c98a4a;text-align:left;padding:16px 24px;margin:6px 0 16px;width:620px;font-size:19px;line-height:1.5;color:#fff3dc}
+.tin>*{flex:none}.tin>.how{flex:1 1 auto;min-height:120px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.tin{padding-bottom:22px!important;box-sizing:border-box}
+.how::-webkit-scrollbar{width:8px}.how::-webkit-scrollbar-thumb{background:#c98a4a}
 .how .hh{color:#ffcc55;font-size:23px;margin:4px 0 6px}
 .how ol{margin:0 0 10px;padding-left:28px}.how ul{margin:0;padding-left:24px}.how b{color:#ffd27a;font-weight:normal}
 .how li::marker{color:#ffcc55}
